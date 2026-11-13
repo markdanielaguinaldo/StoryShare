@@ -101,10 +101,8 @@ public class StyleOptionsResponse
     /// <summary>The theme the server falls back to, so the dialog can preselect it.</summary>
     public int DefaultTheme { get; set; }
 
-    /// <summary>The background id the server falls back to.</summary>
     public string DefaultBackground { get; set; } = BackgroundPresets.Auto;
 
-    /// <summary>The animation the server falls back to.</summary>
     public int DefaultAnimation { get; set; }
 }
 

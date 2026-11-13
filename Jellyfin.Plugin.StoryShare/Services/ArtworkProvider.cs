@@ -55,7 +55,7 @@ public class ArtworkProvider
         return null;
     }
 
-    private static IEnumerable<BaseItem> Lineage(BaseItem item)
+    private IEnumerable<BaseItem> Lineage(BaseItem item)
     {
         yield return item;
 
@@ -68,8 +68,10 @@ public class ArtworkProvider
             {
                 parent = current.GetParent();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                // An item with a broken parent link still renders, just without inheritance.
+                _logger.LogDebug(ex, "StoryShare: walking up from {Item} failed", current.Name);
                 yield break;
             }
 

@@ -319,11 +319,7 @@ public class StoryShareController : ControllerBase
 
             return File(bytes, contentType);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "StoryShare: rendering the card for {Item} failed", item.Name);
             return StatusCode(StatusCodes.Status500InternalServerError, "Story card rendering failed. Check the server log.");

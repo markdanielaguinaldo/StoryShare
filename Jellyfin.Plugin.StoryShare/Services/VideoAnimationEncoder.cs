@@ -289,9 +289,10 @@ public class VideoAnimationEncoder
         {
             return await task.ConfigureAwait(false);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return "(stderr unavailable)";
+            // stderr is diagnostic only; a reader that failed cannot fail the encode.
+            return $"(stderr unavailable: {ex.GetType().Name})";
         }
     }
 

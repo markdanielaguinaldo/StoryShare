@@ -160,7 +160,6 @@ internal sealed class RatingDivider : IStoryLine
     {
     }
 
-    /// <summary>A rule that fades out towards the edge of the card.</summary>
     private static void DrawRule(SKCanvas canvas, float innerX, float outerX, float y)
     {
         using var paint = new SKPaint

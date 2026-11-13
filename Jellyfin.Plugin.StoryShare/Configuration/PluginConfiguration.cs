@@ -50,7 +50,6 @@ public enum CardAnimation
     /// <summary>What the style does by itself: push in, or spin on Vinyl.</summary>
     Auto = 0,
 
-    /// <summary>The whole card drifts through a slow figure of eight.</summary>
     Float = 1,
 
     /// <summary>Two beats per loop: the artwork swells and an accent glow breathes behind it.</summary>

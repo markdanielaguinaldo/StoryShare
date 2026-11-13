@@ -1437,7 +1437,9 @@ public class StoryCardRenderer
             cursorY = artRect.Bottom + gap;
         }
 
-        var stackLayer = artRect.IsEmpty ? null : BuildStackLayer(context.Art!, artRect, context.Palette, Corner);
+        var stackLayer = artRect.IsEmpty || context.Art is not { } stackArt
+            ? null
+            : BuildStackLayer(stackArt, artRect, context.Palette, Corner);
         var textLayer = BuildOverlayLayer(lines, cursorY, Footer(context), null);
         Dispose(lines);
 
@@ -1614,7 +1616,6 @@ public class StoryCardRenderer
         };
     }
 
-    /// <summary>A rect rounded along its top edge only.</summary>
     private static SKRoundRect TopRounded(SKRect rect, float corner)
     {
         var rounded = new SKRoundRect();
@@ -1901,7 +1902,9 @@ public class StoryCardRenderer
             cursorY = artRect.Bottom + gap;
         }
 
-        var crateLayer = artRect.IsEmpty ? null : BuildCrateLayer(context.Art!, artRect, context.Palette, Corner);
+        var crateLayer = artRect.IsEmpty || context.Art is not { } crateArt
+            ? null
+            : BuildCrateLayer(crateArt, artRect, context.Palette, Corner);
         var textLayer = BuildOverlayLayer(lines, cursorY, Footer(context), null);
         Dispose(lines);
 
@@ -2058,11 +2061,11 @@ public class StoryCardRenderer
             {
                 DrawReviewTitleGlow(canvas, titleTop + (titleHeight / 2f), context.Palette);
                 DrawReviewFrame(canvas, FrameInset, FrameCorner, context.Palette);
-                if (hasFooter)
+                if (hasFooter && context.FooterText is { } footer)
                 {
                     DrawReviewPill(
                         canvas,
-                        context.FooterText!,
+                        footer,
                         _server.Name,
                         PillCentreY,
                         PillHeight,
@@ -2107,7 +2110,6 @@ public class StoryCardRenderer
         canvas.DrawRoundRect(new SKRoundRect(frame, corner), line);
     }
 
-    /// <summary>A soft accent bloom behind the title.</summary>
     private static void DrawReviewTitleGlow(SKCanvas canvas, float centreY, Palette palette)
     {
         const float Radius = 430f;
@@ -2126,7 +2128,6 @@ public class StoryCardRenderer
         canvas.DrawCircle(Card.CenterX, centreY, Radius, glow);
     }
 
-    /// <summary>The baked halo that lights the cover from behind.</summary>
     private static SKImage BuildReviewGlow(SKRect rect, float corner, SKColor accent)
     {
         using var surface = SKSurface.Create(

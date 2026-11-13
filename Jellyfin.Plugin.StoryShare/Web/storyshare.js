@@ -227,6 +227,7 @@
 
         var overlay = document.createElement('div');
         overlay.className = 'storyshare-overlay';
+        // aislop-ignore-next-line security/innerhtml -- fixed dialog markup, no interpolated values
         overlay.innerHTML = [
             '<div class="storyshare-panel" role="dialog" aria-label="Share to Story">',
             '  <button class="storyshare-close" data-role="close" type="button" aria-label="Close">&times;</button>',
@@ -624,8 +625,9 @@
                         reload();
                     });
                 })
-                // No tagline, no endpoint, no network: the caption box works either way.
-                .catch(function () { });
+                // No tagline, no endpoint, no network: the caption box works either way,
+                // so the shortcut just stays hidden.
+                .catch(function () { el('tagline').hidden = true; });
         }
 
         Promise.all([
@@ -682,11 +684,17 @@
         // title alone is not read reliably by screen readers.
         button.setAttribute('aria-label', 'Share to Story');
         button.setAttribute('data-storyshare-button', '');
-        button.innerHTML = [
-            '<div class="detailButton-content">',
-            '<span class="material-icons detailButton-icon" aria-hidden="true">ios_share</span>',
-            '</div>'
-        ].join('');
+
+        var content = document.createElement('div');
+        content.className = 'detailButton-content';
+
+        var icon = document.createElement('span');
+        icon.className = 'material-icons detailButton-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = 'ios_share';
+
+        content.appendChild(icon);
+        button.appendChild(content);
         return button;
     }
 

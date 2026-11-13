@@ -500,15 +500,15 @@ internal sealed class CardScene : IDisposable
         canvas.Save();
         canvas.ClipRoundRect(rounded, antialias: true);
 
-        if (ArtImage is not null)
+        if (ArtImage is not null && Art is { } art)
         {
-            var cover = Card.CoverSourceRect(Art!, ArtRect, ArtBiasY);
+            var cover = Card.CoverSourceRect(art, ArtRect, ArtBiasY);
 
             if (ContainArtwork)
             {
                 using var bed = new SKPaint { Color = Palette.Background.Bottom };
                 canvas.DrawRect(ArtRect, bed);
-                var whole = new SKRect(0, 0, Art!.Width, Art.Height);
+                var whole = new SKRect(0, 0, art.Width, art.Height);
                 var inner = AnimateArtwork ? Card.ScaleAbout(ArtInner, 1f + (0.025f * swell)) : ArtInner;
                 canvas.DrawImage(ArtImage, whole, inner, Card.FrameSampling, null);
             }
@@ -530,7 +530,7 @@ internal sealed class CardScene : IDisposable
                 canvas.DrawImage(ArtFill, Card.Inset(bed, 1f + (0.06f * swell)), ArtRect, Card.FrameSampling, null);
 
                 var inner = Card.ScaleAbout(ArtInner, 1f + (0.04f * swell));
-                var whole = new SKRect(0, 0, Art!.Width, Art.Height);
+                var whole = new SKRect(0, 0, art.Width, art.Height);
                 canvas.DrawImage(ArtImage, whole, inner, Card.FrameSampling, null);
 
                 // A hairline, because a cover set on a blurred copy of itself has no
