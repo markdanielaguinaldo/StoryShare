@@ -76,6 +76,7 @@ the [installation guide](docs/installation.md).
   Crate, and Review.
 - **Story-ready output** — 1080×1920 JPEG stills or H.264 MP4 videos sized for Stories.
 - **Three animation modes** — Auto, Float, and Pulse, plus Vinyl's record spin.
+- **Loop to one minute** — video cards can repeat their animation to fill a 60-second Story slot.
 - **Backgrounds** — sixteen presets, a custom colour, or a palette matched to the artwork.
 - **Captions** — free text, with a one-click suggestion from the item's tagline when one
   exists.

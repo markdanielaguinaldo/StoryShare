@@ -55,6 +55,24 @@ public sealed record AnimationSpec(int Width, int Height, int FrameCount, double
 
     /// <summary>Seconds of finished video.</summary>
     public double Duration => FrameCount / Fps * LoopCount;
+
+    public double LoopSeconds => FrameCount / Fps;
+
+    public const int MinimumRequestedSeconds = 5;
+
+    public const int MaximumRequestedSeconds = 180;
+
+    public (int Loops, int? TrimSeconds) RepeatFor(int? requestedSeconds)
+    {
+        if (requestedSeconds is not (>= MinimumRequestedSeconds and <= MaximumRequestedSeconds))
+        {
+            return (LoopCount, null);
+        }
+
+        var seconds = requestedSeconds.Value;
+        var loops = Math.Max(1, (int)Math.Ceiling(seconds / LoopSeconds));
+        return (loops, seconds);
+    }
 }
 
 /// <summary>Per-render overrides. Anything left null falls back to plugin config.</summary>
@@ -83,6 +101,8 @@ public class StoryCardOptions
 
     /// <summary>Whether Vibe Meter bars should load up during video rendering.</summary>
     public bool? AnimateVibe { get; set; }
+
+    public int? DurationSeconds { get; set; }
 }
 
 /// <summary>

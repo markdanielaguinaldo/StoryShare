@@ -61,6 +61,8 @@ public class VideoAnimationEncoder
         var theme = options.Theme ?? config?.Theme ?? CardTheme.Poster;
         var animation = options.Animation ?? config?.Animation ?? CardAnimation.Auto;
         var spec = AnimationSpec.For(theme, animation);
+        var (loops, trimSeconds) = spec.RepeatFor(options.DurationSeconds);
+        var outputSeconds = (double?)trimSeconds ?? spec.Duration;
         var started = Stopwatch.StartNew();
 
         var workDir = Path.Combine(_appPaths.TempDirectory, "storyshare-" + Guid.NewGuid().ToString("N"));
@@ -75,7 +77,7 @@ public class VideoAnimationEncoder
                 .ConfigureAwait(false);
             var encodedMs = started.ElapsedMilliseconds;
 
-            await RepeatAndAddSilenceAsync(ffmpeg, spec, loopPath, outputPath, cancellationToken)
+            await RepeatAndAddSilenceAsync(ffmpeg, loopPath, outputPath, loops, trimSeconds, cancellationToken)
                 .ConfigureAwait(false);
 
             var bytes = await File.ReadAllBytesAsync(outputPath, cancellationToken).ConfigureAwait(false);
@@ -84,7 +86,7 @@ public class VideoAnimationEncoder
                 "StoryShare: video for {Name} — {Duration}s at {Width}x{Height} in {Elapsed} ms "
                 + "({Render} ms drawing {Frames} frames, {Encode} ms encoding, {Mux} ms muxing), {Size} bytes",
                 item.Name,
-                spec.Duration,
+                outputSeconds,
                 spec.Width,
                 spec.Height,
                 started.ElapsedMilliseconds,
@@ -192,15 +194,16 @@ public class VideoAnimationEncoder
     /// <summary>Repeats the loop to full length and adds a silent audio track.</summary>
     private async Task RepeatAndAddSilenceAsync(
         string ffmpeg,
-        AnimationSpec spec,
         string loopPath,
         string outputPath,
+        int loops,
+        int? trimSeconds,
         CancellationToken cancellationToken)
     {
         var startInfo = NewFfmpeg(ffmpeg);
 
         startInfo.ArgumentList.Add("-stream_loop");
-        startInfo.ArgumentList.Add((spec.LoopCount - 1).ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add((loops - 1).ToString(CultureInfo.InvariantCulture));
         startInfo.ArgumentList.Add("-i");
         startInfo.ArgumentList.Add(loopPath);
 
@@ -220,6 +223,13 @@ public class VideoAnimationEncoder
         startInfo.ArgumentList.Add("-shortest");
         startInfo.ArgumentList.Add("-movflags");
         startInfo.ArgumentList.Add("+faststart");
+
+        if (trimSeconds.HasValue)
+        {
+            startInfo.ArgumentList.Add("-t");
+            startInfo.ArgumentList.Add(trimSeconds.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
         startInfo.ArgumentList.Add(outputPath);
 
         using var process = new Process { StartInfo = startInfo };

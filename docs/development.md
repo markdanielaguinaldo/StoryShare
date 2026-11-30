@@ -181,8 +181,8 @@ anonymously because `index.html` loads it before authentication.
 
 | Method | Route | Purpose |
 | --- | --- | --- |
-| `GET` | `/StoryShare/Items/{itemId}/Card?theme=&comment=&background=&animation=&vibe=&vibeAnimate=&format=&download=` | Render a card directly for an authenticated caller. |
-| `POST` | `/StoryShare/Items/{itemId}/ShareLink?theme=&comment=&background=&animation=&vibe=&vibeAnimate=&format=` | Mint a signed, expiring link. |
+| `GET` | `/StoryShare/Items/{itemId}/Card?theme=&comment=&background=&animation=&vibe=&vibeAnimate=&format=&download=&duration=` | Render a card directly for an authenticated caller. `duration` is seconds (5-180, 0 = plugin default). |
+| `POST` | `/StoryShare/Items/{itemId}/ShareLink?theme=&comment=&background=&animation=&vibe=&vibeAnimate=&format=&duration=` | Mint a signed, expiring link. `duration` is seconds (5-180, 0 = plugin default). |
 | `GET` | `/StoryShare/Styles` | Available styles, background presets, and animations. |
 | `GET` | `/StoryShare/Items/{itemId}/Caption` | The item's tagline, if it has one. |
 | `GET` | `/StoryShare/Items/{itemId}/Vibe` | Default Vibe Meter values. |

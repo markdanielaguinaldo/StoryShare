@@ -8,6 +8,14 @@
         "category":  "General",
         "versions":  [
                          {
+                             "version":  "1.5.0.0",
+                             "changelog":  "Story videos can now fill a full minute. A new \u0027Loop to 1 minute\u0027 option in the share dialog repeats the seamless animation loop until the video is 60s, sized for Instagram Stories, at no extra render cost. The render API takes duration=5-180 seconds (0 keeps the style\u0027s own length). Thanks to nothing2obvi for the suggestion.",
+                             "targetAbi":  "12.1.0.0",
+                             "sourceUrl":  "https://github.com/markdanielaguinaldo/StoryShare/releases/download/v1.5.0.0/storyshare_1.5.0.0.zip",
+                             "checksum":  "4afe1495725e90aecccfbb57620fda23",
+                             "timestamp":  "2026-11-30T02:31:49Z"
+                         },
+                         {
                              "version":  "1.4.3",
                              "changelog":  "Review is now a photographic card: blurred artwork backdrop, glowing cover, rule-and-stars score and a Now playing pill. Also stops cached cards ignoring a new brand logo, and centres the share dialog preview on phones.",
                              "targetAbi":  "12.1.0.0",

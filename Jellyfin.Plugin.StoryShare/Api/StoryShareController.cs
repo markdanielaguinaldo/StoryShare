@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Mime;
 using Jellyfin.Plugin.StoryShare.Configuration;
 using Jellyfin.Plugin.StoryShare.Models;
@@ -66,6 +67,7 @@ public class StoryShareController : ControllerBase
         [FromQuery] bool? vibeAnimate,
         [FromQuery] string? format,
         [FromQuery] bool download,
+        [FromQuery] string? duration,
         CancellationToken cancellationToken)
     {
         var item = _libraryManager.GetItemById(itemId);
@@ -74,7 +76,7 @@ public class StoryShareController : ControllerBase
             return NotFound();
         }
 
-        return await RenderResult(item, theme, comment, background, animation, ParseVibeValues(vibe), vibeAnimate, format, download, cancellationToken)
+        return await RenderResult(item, theme, comment, background, animation, ParseVibeValues(vibe), vibeAnimate, format, download, NormalizeDuration(duration), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -176,7 +178,8 @@ public class StoryShareController : ControllerBase
         [FromQuery] CardAnimation? animation,
         [FromQuery] string? vibe,
         [FromQuery] bool? vibeAnimate,
-        [FromQuery] string? format)
+        [FromQuery] string? format,
+        [FromQuery] string? duration)
     {
         var item = _libraryManager.GetItemById(itemId);
         if (item is null)
@@ -186,7 +189,7 @@ public class StoryShareController : ControllerBase
 
         var config = Config;
         var lifetime = TimeSpan.FromMinutes(Math.Clamp(config.ShareLinkLifetimeMinutes, 5, 60 * 24 * 7));
-        var token = _tokens.Create(itemId, theme, comment, background, animation, ParseVibeValues(vibe), vibeAnimate, lifetime);
+        var token = _tokens.Create(itemId, theme, comment, background, animation, ParseVibeValues(vibe), vibeAnimate, NormalizeDuration(duration), lifetime);
 
         var baseUrl = ResolveBaseUrl(config);
         // The extension is what the anonymous endpoint reads the format back out of.
@@ -214,6 +217,7 @@ public class StoryShareController : ControllerBase
     public async Task<ActionResult> GetPublicCard(
         [FromRoute] string token,
         [FromQuery] bool download,
+        [FromQuery] string? duration,
         CancellationToken cancellationToken)
     {
         // Strip the cosmetic extension that makes the URL look like an image.
@@ -236,6 +240,9 @@ public class StoryShareController : ControllerBase
             return NotFound();
         }
 
+        var requested = NormalizeDuration(duration)
+            ?? NormalizeDuration(share.DurationSeconds?.ToString(CultureInfo.InvariantCulture));
+
         return await RenderResult(
             item,
             share.Theme,
@@ -246,6 +253,7 @@ public class StoryShareController : ControllerBase
             share.AnimateVibe,
             format,
             download,
+            requested,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -277,10 +285,13 @@ public class StoryShareController : ControllerBase
         bool? vibeAnimate,
         string? format,
         bool asAttachment,
+        int? duration,
         CancellationToken cancellationToken)
     {
         var wantsVideo = string.Equals(format, "mp4", StringComparison.OrdinalIgnoreCase);
         var wantsPng = string.Equals(format, "png", StringComparison.OrdinalIgnoreCase);
+
+        var durationSeconds = wantsVideo ? duration : null;
 
         var extension = wantsVideo ? "mp4" : wantsPng ? "png" : "jpg";
         var contentType = wantsVideo ? "video/mp4" : wantsPng ? "image/png" : MediaTypeNames.Image.Jpeg;
@@ -294,12 +305,13 @@ public class StoryShareController : ControllerBase
                 Background = background,
                 Animation = animation,
                 VibeValues = vibeValues,
-                AnimateVibe = vibeAnimate
+                AnimateVibe = vibeAnimate,
+                DurationSeconds = durationSeconds
             };
 
             // The dialog previews a card and then the opened link asks for exactly
             // the same one, so this is a hit on the request that matters most.
-            var key = _cache.Key(item, theme, comment, background, animation, extension, vibeValues, vibeAnimate);
+            var key = _cache.Key(item, theme, comment, background, animation, extension, vibeValues, vibeAnimate, durationSeconds);
             if (!_cache.TryGet(key, out var bytes))
             {
                 bytes = wantsVideo
@@ -333,6 +345,12 @@ public class StoryShareController : ControllerBase
         if (parts.Length != 5 || parts.Any(part => !int.TryParse(part, out var number) || number is < 0 or > 100)) return null;
         return parts.Select(int.Parse).ToArray();
     }
+
+    private static int? NormalizeDuration(string? duration) =>
+        int.TryParse(duration, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+            && seconds is >= AnimationSpec.MinimumRequestedSeconds and <= AnimationSpec.MaximumRequestedSeconds
+            ? seconds
+            : null;
 
     private static string BuildFileName(string? itemName, string extension)
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Jellyfin.Plugin.StoryShare.Configuration;
+using Jellyfin.Plugin.StoryShare.Models;
 
 namespace Jellyfin.Plugin.StoryShare.Services;
 
@@ -20,7 +21,8 @@ public class ShareTokenService
         CardAnimation? Animation,
         IReadOnlyList<int>? VibeValues,
         bool? AnimateVibe,
-        DateTime ExpiresAt);
+        DateTime ExpiresAt,
+        int? DurationSeconds);
 
     private static PluginConfiguration Config =>
         Plugin.Instance?.Configuration ?? throw new InvalidOperationException("Plugin not loaded.");
@@ -32,7 +34,7 @@ public class ShareTokenService
         string? background,
         CardAnimation? animation,
         TimeSpan lifetime) =>
-        Create(itemId, theme, comment, background, animation, null, null, lifetime);
+        Create(itemId, theme, comment, background, animation, null, null, null, lifetime);
 
     public string Create(
         Guid itemId,
@@ -42,6 +44,7 @@ public class ShareTokenService
         CardAnimation? animation,
         IReadOnlyList<int>? vibeValues,
         bool? animateVibe,
+        int? durationSeconds,
         TimeSpan lifetime)
     {
         var expires = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
@@ -58,6 +61,11 @@ public class ShareTokenService
             animation.HasValue ? ((int)animation.Value).ToString(CultureInfo.InvariantCulture) : string.Empty,
             Encode(Encoding.UTF8.GetBytes(vibeValues is { Count: 5 } ? string.Join(',', vibeValues) : string.Empty)),
             animateVibe.HasValue ? (animateVibe.Value ? "1" : "0") : string.Empty);
+
+        if (durationSeconds.HasValue)
+        {
+            payload += "|" + durationSeconds.Value.ToString(CultureInfo.InvariantCulture);
+        }
 
         var payloadBytes = Encoding.UTF8.GetBytes(payload);
         return Encode(payloadBytes) + "." + Encode(Sign(payloadBytes));
@@ -95,7 +103,7 @@ public class ShareTokenService
         }
 
         var parts = Encoding.UTF8.GetString(payloadBytes).Split('|');
-        if (parts.Length is not (4 or 5 or 6 or 7 or 8)
+        if (parts.Length is not (4 or 5 or 6 or 7 or 8 or 9)
             || !Guid.TryParseExact(parts[0], "N", out var itemId)
             || !long.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var expiresUnix))
         {
@@ -141,8 +149,20 @@ public class ShareTokenService
             return false;
         }
 
-        result = new ShareToken(itemId, theme, comment, background, animation, vibeValues, animateVibe, expiresAt.UtcDateTime);
+        result = new ShareToken(itemId, theme, comment, background, animation, vibeValues, animateVibe, expiresAt.UtcDateTime, ParseDuration(parts));
         return true;
+    }
+
+    private static int? ParseDuration(string[] parts)
+    {
+        if (parts.Length < 9
+            || string.IsNullOrWhiteSpace(parts[8])
+            || !int.TryParse(parts[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out var duration))
+        {
+            return null;
+        }
+
+        return duration;
     }
 
     private static IReadOnlyList<int>? ParseVibeValues(string? value)
