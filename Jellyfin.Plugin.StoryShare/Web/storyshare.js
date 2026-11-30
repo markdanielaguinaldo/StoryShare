@@ -211,8 +211,6 @@
             '.storyshare-vibe{display:grid;grid-template-columns:112px 1fr 32px;align-items:center;gap:10px;font-size:.82em;}',
             '.storyshare-vibe input{width:100%;accent-color:#4cc2f1;}',
             '.storyshare-vibe-value{text-align:right;color:#4cc2f1;font-variant-numeric:tabular-nums;}',
-            '.storyshare-check{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9em;cursor:pointer;}',
-            '.storyshare-check input{accent-color:#4cc2f1;margin:0;}',
             '.storyshare-toggle{display:flex;width:max-content;margin:0 0 16px 0;padding:9px 14px;border-radius:8px;border:1px solid #33373f;background:#0f1115;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
             '.storyshare-toggle[aria-checked="true"]{border-color:#4cc2f1;color:#4cc2f1;}',
             '.storyshare-controls [hidden]{display:none;}',
@@ -273,10 +271,17 @@
             '    <div data-role="animationrow" hidden>',
             '      <label for="storyshare-animation">Animation</label>',
             '      <select id="storyshare-animation" data-role="animation"></select>',
-            '      <label class="storyshare-check" for="storyshare-loop">',
-            '        <input id="storyshare-loop" data-role="loop" type="checkbox"> Loop to 1 minute',
-            '      </label>',
             '      <p class="storyshare-note" data-role="animationnote"></p>',
+            '    </div>',
+            '    <div data-role="durationrow" hidden>',
+            '      <label for="storyshare-duration">Length</label>',
+            '      <select id="storyshare-duration" data-role="duration">',
+            '        <option value="0" selected>Original</option>',
+            '        <option value="15">15 seconds</option>',
+            '        <option value="30">30 seconds</option>',
+            '        <option value="45">45 seconds</option>',
+            '        <option value="60">1 minute</option>',
+            '      </select>',
             '    </div>',
             '    <div data-role="viberow" hidden>',
             '      <label>Vibe Meter</label>',
@@ -385,7 +390,7 @@
             if (isVideo()) {
                 params.set('animation', String(el('theme').value) === '2' ? '0' : el('animation').value);
             }
-            params.set('duration', el('loop').checked ? '60' : '0');
+            params.set('duration', el('duration').value);
             var comment = el('comment').value.trim();
             if (comment) {
                 params.set('comment', comment);
@@ -397,6 +402,7 @@
             var isVibe = String(el('theme').value) === '2';
             el('formatrow').hidden = isVibe;
             el('animationrow').hidden = !isVideo() || isVibe;
+            el('durationrow').hidden = !isVideo() || isVibe;
             el('viberow').hidden = !isVibe;
             el('captionrow').hidden = isVibe;
         }
@@ -604,7 +610,7 @@
             reload();
         });
         el('comment').addEventListener('change', reload);
-        el('loop').addEventListener('change', reload);
+        el('duration').addEventListener('change', reload);
 
         /*
          * Offers the item's tagline as a caption. Opt-in on purpose: some items have
